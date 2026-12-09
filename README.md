@@ -154,6 +154,35 @@ It also merges the halves of S-Bahn trains that split further down the line.
 MVG lists each half as its own departure, so `select_departures()` returns one
 departure with both destinations, such as `Flughafen München / Freising`.
 
+### Looking Further Ahead
+
+MVG answers at most 30 departures per request for all lines of a station
+together, which at a busy station reaches about a quarter of an hour.
+`departures_until()` requests later pages with `offsetInMinutes` until a time
+is covered, at most `max_requests` of them (6 by default):
+
+```python
+window = await client.departures_until("de:09162:50", now + timedelta(hours=1))
+window.departures      # every page's departures, each one once
+window.complete_until  # every departure planned before this is included
+window.error           # what stopped a later request, if anything
+```
+
+A page is cut by planned time, so a delayed departure does not count towards
+how far it reaches, and a page is trusted to 2 minutes before its last
+departure. MVG sometimes appends departures hours past the rest of a page; a
+gap of over an hour ends the stretch a page covers.
+
+Asking for fewer `transport_types` makes each page reach further, often twice
+as far. `departure_transport_types()` returns the types the selected options
+need, including buses for rail and tram lines, since MVG lists replacement
+services as buses carrying the replaced line's label:
+
+```python
+types = departure_transport_types(selected)
+departures = await client.departures("de:09162:50", transport_types=types)
+```
+
 ## Development
 
 ```bash

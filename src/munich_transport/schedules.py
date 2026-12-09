@@ -19,6 +19,7 @@ from .models import (
     # Kept importable from here, where it was defined before.
     direction_names_match as direction_names_match,
 )
+from .types import DEFAULT_DEPARTURE_TRANSPORT_TYPES
 
 NON_SERVICE_SCHEDULE_KINDS: frozenset[str] = frozenset(
     {
@@ -26,6 +27,17 @@ NON_SERVICE_SCHEDULE_KINDS: frozenset[str] = frozenset(
         "STATION_OVERVIEW_MAP",
     }
 )
+
+# Catalog schedule kinds and the transport types of options built from the
+# timetable or live departures, mapped to the transport types MVG reports
+# their departures under.
+_KIND_TRANSPORT_TYPES: dict[str, tuple[str, ...]] = {
+    "SUBWAY": ("UBAHN",),
+    "NIGHT_LINE": ("BUS", "TRAM"),
+    "SEV": ("BUS",),
+    **{t: (t,) for t in DEFAULT_DEPARTURE_TRANSPORT_TYPES},
+}
+_BUS_TRANSPORT_TYPES: frozenset[str] = frozenset({"BUS", "REGIONAL_BUS"})
 
 _VALIDITY_SUFFIX_RE = re.compile(
     r"(?:,\s*(?:gültig|nicht gültig|nur gültig)\b|"
@@ -182,6 +194,31 @@ def select_departures(
         ),
         key=lambda departure: departure.realtime_departure,
     )
+
+
+def departure_transport_types(
+    options: Iterable[StationDirectionOption],
+) -> tuple[str, ...]:
+    """Return the transport types to request for departures on the options.
+
+    MVG caps each departures response, so leaving out the types no option
+    runs on lets a response reach further ahead. Rail and tram lines add
+    buses: MVG lists their replacement services as buses carrying the
+    replaced line's label. An unknown kind, or no options, requests every
+    type.
+    """
+
+    wanted: set[str] = set()
+    for option in options:
+        types = _KIND_TRANSPORT_TYPES.get(option.schedule_kind)
+        if types is None:
+            return DEFAULT_DEPARTURE_TRANSPORT_TYPES
+        wanted.update(types)
+    if not wanted:
+        return DEFAULT_DEPARTURE_TRANSPORT_TYPES
+    if wanted - _BUS_TRANSPORT_TYPES:
+        wanted.add("BUS")
+    return tuple(t for t in DEFAULT_DEPARTURE_TRANSPORT_TYPES if t in wanted)
 
 
 def merge_split_departures(departures: Iterable[Departure]) -> list[Departure]:

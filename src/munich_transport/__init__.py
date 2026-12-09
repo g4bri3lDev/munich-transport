@@ -5,6 +5,7 @@ from .directions import DirectionDataset, load_direction_dataset
 from .exceptions import ApiError, MunichTransportError, ParseError, TransportError
 from .models import (
     Departure,
+    DepartureWindow,
     Disruption,
     Line,
     Location,
@@ -19,6 +20,7 @@ from .schedules import (
     build_departure_direction_options,
     build_line_direction_option,
     build_station_direction_options,
+    departure_transport_types,
     direction_names_match,
     group_station_schedules,
     merge_split_departures,
@@ -30,6 +32,7 @@ __all__ = [
     "AiohttpTransport",
     "ApiError",
     "Departure",
+    "DepartureWindow",
     "DirectionDataset",
     "Disruption",
     "Line",
@@ -47,6 +50,7 @@ __all__ = [
     "build_departure_direction_options",
     "build_line_direction_option",
     "build_station_direction_options",
+    "departure_transport_types",
     "direction_names_match",
     "group_station_schedules",
     "load_direction_dataset",

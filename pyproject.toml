@@ -1,6 +1,6 @@
 [project]
 name = "munich-transport"
-version = "0.3.0"
+version = "0.4.0"
 description = "Async Python client for Munich public transport data."
 readme = "README.md"
 requires-python = ">=3.12"

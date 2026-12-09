@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/g4bri3lDev/munich-transport/compare/v0.3.0...v0.4.0) (2026-12-09)
+
+
+### Features
+
+* load departures up to a time over several requests ([6cc6d85](https://github.com/g4bri3lDev/munich-transport/commit/6cc6d85834c1d6404d486c8e943cf1a0570a550a))
+* request only the transport types selected options run on ([8820a9c](https://github.com/g4bri3lDev/munich-transport/commit/8820a9c48cf02077551b350b4cd881f1226b9411))
+
 ## [0.3.0](https://github.com/g4bri3lDev/munich-transport/compare/v0.2.0...v0.3.0) (2026-11-03)
 
 

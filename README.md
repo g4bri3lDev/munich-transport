@@ -171,8 +171,17 @@ window.error           # what stopped a later request, if anything
 A page is cut by planned time, so a delayed departure does not count towards
 how far it reaches, and a page is trusted to 2 minutes before its last
 departure. MVG sometimes appends departures hours past the rest of a page; a
-gap of over an hour ends the stretch a page covers. Asking for fewer
-`transport_types` makes each page reach further.
+gap of over an hour ends the stretch a page covers.
+
+Asking for fewer `transport_types` makes each page reach further, often twice
+as far. `departure_transport_types()` returns the types the selected options
+need, including buses for rail and tram lines, since MVG lists replacement
+services as buses carrying the replaced line's label:
+
+```python
+types = departure_transport_types(selected)
+departures = await client.departures("de:09162:50", transport_types=types)
+```
 
 ## Development
 

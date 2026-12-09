@@ -7,6 +7,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
+from .exceptions import MunichTransportError
+
 _NON_WORD_RE = re.compile(r"[^\w\s]")
 _STATION_SUFFIX_TOKENS: frozenset[str] = frozenset(
     {"bahnhof", "bf", "bhf", "hbf", "hauptbahnhof"}
@@ -229,6 +231,21 @@ class Departure:
     occupancy: str | None = None
     messages: tuple[str, ...] = ()
     notices: tuple[Notice, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class DepartureWindow:
+    """Departures loaded over as many requests as a time window needs.
+
+    `complete_until` is the planned time before which every departure is
+    included, or None without departures. `error` is the error that stopped
+    a later request: the departures are still those of the earlier ones, and
+    `complete_until` says how far they reach.
+    """
+
+    departures: tuple[Departure, ...]
+    complete_until: datetime | None
+    error: MunichTransportError | None = None
 
 
 @dataclass(frozen=True, slots=True)

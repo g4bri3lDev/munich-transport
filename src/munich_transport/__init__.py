@@ -5,6 +5,7 @@ from .directions import DirectionDataset, load_direction_dataset
 from .exceptions import ApiError, MunichTransportError, ParseError, TransportError
 from .models import (
     Departure,
+    DepartureWindow,
     Disruption,
     Line,
     Location,
@@ -30,6 +31,7 @@ __all__ = [
     "AiohttpTransport",
     "ApiError",
     "Departure",
+    "DepartureWindow",
     "DirectionDataset",
     "Disruption",
     "Line",

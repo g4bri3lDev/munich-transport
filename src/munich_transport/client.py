@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from .directions import DirectionDataset, load_direction_dataset
-from .exceptions import ParseError
+from .exceptions import MunichTransportError, ParseError
 from .models import (
     Departure,
+    DepartureWindow,
     Disruption,
     Line,
     Location,
@@ -48,6 +49,14 @@ RouteType = Literal["LEAST_TIME"]
 ChangeSpeed = Literal["SLOW", "NORMAL", "FAST"]
 
 _MAX_CONCURRENT_SAMPLES = 8
+
+# MVG answers at most 30 departures per request, cut by planned time: a page
+# has every departure planned before its last one, apart from some in about
+# the last minute, so it counts as complete only to this margin before it.
+_PAGE_EDGE_MARGIN = timedelta(minutes=2)
+# MVG sometimes appends departures hours past the rest of a page, skipping
+# the ones in between, so a gap this long ends the stretch a page covers.
+_MAX_PAGE_GAP = timedelta(hours=1)
 
 
 class MunichTransportClient:
@@ -235,6 +244,61 @@ class MunichTransportClient:
         )
         return parse_departures(payload)
 
+    async def departures_until(
+        self,
+        global_id: str,
+        until: datetime,
+        *,
+        transport_types: tuple[str, ...] = DEFAULT_DEPARTURE_TRANSPORT_TYPES,
+        max_requests: int = 6,
+    ) -> DepartureWindow:
+        """Return every departure planned before `until`, as far as possible.
+
+        One request reaches only as far as MVG's 30 departures do, at a busy
+        station about a quarter of an hour, so this requests later pages
+        until `until` is covered, at most `max_requests` of them. Each page
+        starts where the previous one is complete, so pages overlap, and
+        departures of an earlier page are not repeated. With one request the
+        departures are those of `departures()`.
+
+        Complete means as complete as MVG's pages are: they leave out the odd
+        departure until it is a few minutes ahead, such as some trips that
+        start at the station, and a single request does the same.
+
+        Raises when the first request fails. A later failure ends the paging
+        and is returned as `error`, with the departures loaded until then.
+        """
+
+        now = _utcnow()
+        page = await self.departures(global_id, transport_types=transport_types)
+        departures = list(page)
+        seen = {_departure_key(departure) for departure in page}
+        complete_until = _page_complete_until(page)
+        error: MunichTransportError | None = None
+        offset = 0
+        for _ in range(max_requests - 1):
+            if complete_until is None or complete_until >= until:
+                break
+            next_offset = int((complete_until - now) / timedelta(minutes=1))
+            if next_offset <= offset:
+                break
+            offset = next_offset
+            try:
+                page = await self.departures(
+                    global_id, transport_types=transport_types, offset_minutes=offset
+                )
+            except MunichTransportError as err:
+                error = err
+                break
+            new = [d for d in page if _departure_key(d) not in seen]
+            departures.extend(new)
+            seen.update(_departure_key(departure) for departure in new)
+            page_complete_until = _page_complete_until(page)
+            if page_complete_until is None or page_complete_until <= complete_until:
+                break
+            complete_until = page_complete_until
+        return DepartureWindow(tuple(departures), complete_until, error)
+
     async def _sample_departures(
         self,
         global_id: str,
@@ -298,6 +362,34 @@ class MunichTransportClient:
     async def messages(self) -> list[Disruption]:
         payload = await self._transport.get_json("/api/bgw-pt/v3/messages")
         return parse_disruptions(payload)
+
+
+def _utcnow() -> datetime:
+    return datetime.now(tz=UTC)
+
+
+def _departure_key(departure: Departure) -> tuple[object, ...]:
+    return (
+        departure.line.label,
+        departure.line_id,
+        departure.destination,
+        departure.planned_departure,
+        departure.stop_point_global_id,
+    )
+
+
+def _page_complete_until(page: list[Departure]) -> datetime | None:
+    """Return the planned time before which a page has every departure."""
+
+    times = sorted(departure.planned_departure for departure in page)
+    if not times:
+        return None
+    last = times[0]
+    for time in times[1:]:
+        if time - last > _MAX_PAGE_GAP:
+            break
+        last = time
+    return last - _PAGE_EDGE_MARGIN
 
 
 def _with_schedule_kind(

@@ -30,6 +30,10 @@ def test_rail_and_tram_lines_add_buses_for_replacement_services() -> None:
 
 def test_bus_lines_request_types_used_by_mvg() -> None:
     assert departure_transport_types([option("BUS", "52")]) == ("BUS",)
+    assert departure_transport_types([option("REGIONAL_BUS", "X206")]) == (
+        "BUS",
+        "REGIONAL_BUS",
+    )
     assert departure_transport_types([option("REGIONAL_BUS", "X900")]) == (
         "BUS",
         "REGIONAL_BUS",

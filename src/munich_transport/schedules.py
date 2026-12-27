@@ -36,6 +36,7 @@ _KIND_TRANSPORT_TYPES: dict[str, tuple[str, ...]] = {
     "NIGHT_LINE": ("BUS", "TRAM"),
     "SEV": ("BUS",),
     **{t: (t,) for t in DEFAULT_DEPARTURE_TRANSPORT_TYPES},
+    "REGIONAL_BUS": ("BUS", "REGIONAL_BUS"),
 }
 _BUS_TRANSPORT_TYPES: frozenset[str] = frozenset({"BUS", "REGIONAL_BUS"})
 

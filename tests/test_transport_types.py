@@ -28,11 +28,15 @@ def test_rail_and_tram_lines_add_buses_for_replacement_services() -> None:
     assert departure_transport_types([option("BAHN", "RB48")]) == ("BUS", "BAHN")
 
 
-def test_bus_lines_need_only_their_own_type() -> None:
+def test_bus_lines_request_types_used_by_mvg() -> None:
     assert departure_transport_types([option("BUS", "52")]) == ("BUS",)
-    assert departure_transport_types([option("REGIONAL_BUS", "X206")]) == (
+    assert departure_transport_types([option("REGIONAL_BUS", "X900")]) == (
+        "BUS",
         "REGIONAL_BUS",
     )
+    assert departure_transport_types(
+        [option("BUS", "52"), option("REGIONAL_BUS", "X900")]
+    ) == ("BUS", "REGIONAL_BUS")
 
 
 def test_night_lines_are_buses_or_trams() -> None:
